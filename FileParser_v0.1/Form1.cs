@@ -22,20 +22,27 @@ namespace FileParser_v0._1
         private void button1_Click(object sender, EventArgs e)
         {
             OpenFileDialog openFileDialog = new OpenFileDialog();
-            openFileDialog.Filter = "Event Log Files (*.evtx)|*.evtx"; // You can customize the filter
+            openFileDialog.Filter = "Event Log Files (*.evtx)|*.evtx"; // Customize the filter as needed
             if (openFileDialog.ShowDialog() == DialogResult.OK)
             {
                 string filePath = openFileDialog.FileName;
 
-                // Replace the file's extension with ".csv"
-                string fileNameWithCsvExtension = Path.GetFileNameWithoutExtension(filePath) + ".csv";
-
-                // Update textBox1 with the full file path and textBox4 with the modified filename
+                // Update textBox1 with the full file path
                 textBox1.Text = filePath;
-                textBox4.Text = fileNameWithCsvExtension;
                 textBox1.ForeColor = Color.Black;
+
+                // Set a default format (e.g., csv) if no selection has been made
+                string selectedFormat = comboBox1.SelectedItem?.ToString()?.ToLower() ?? "csv";
+
+                // Replace the file's extension with the selected format
+                string fileNameWithSelectedExtension = Path.GetFileNameWithoutExtension(filePath) + "." + selectedFormat;
+
+                // Update textBox4 with the modified filename
+                textBox4.Text = fileNameWithSelectedExtension;
             }
         }
+
+
 
 
         private void textBox1_Enter(object sender, EventArgs e)
@@ -77,7 +84,7 @@ namespace FileParser_v0._1
         private void textBox2_Enter(object sender, EventArgs e)
         {
             // Check if the text is the placeholder
-            if (textBox2.Text == @"C:\Users\YourUsername\Documents\example_folder")
+            if (textBox2.Text == @"C:\Users\YourUsername\Documents")
             {
                 textBox2.Text = "";
                 textBox2.ForeColor = Color.Black; // Change color to normal text color
@@ -89,7 +96,7 @@ namespace FileParser_v0._1
             // Check if the text is empty and set the placeholder again
             if (string.IsNullOrWhiteSpace(textBox2.Text))
             {
-                textBox2.Text = @"C:\Users\YourUsername\Documents\example_folder";
+                textBox2.Text = @"C:\Users\YourUsername\Documents";
                 textBox2.ForeColor = Color.Gray; // Change color to indicate placeholder
             }
         }
@@ -125,6 +132,28 @@ namespace FileParser_v0._1
                 MessageBox.Show("Error executing command: " + ex.Message);
             }
         }*/
+        private void comboBox1_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            // Check if a file is already selected
+            string filePath = textBox1.Text;
+            if (!string.IsNullOrWhiteSpace(filePath) && File.Exists(filePath))
+            {
+                // Get the selected format from comboBox1
+                string selectedFormat = comboBox1.SelectedItem?.ToString()?.ToLower();
+
+                if (!string.IsNullOrWhiteSpace(selectedFormat))
+                {
+                    // Replace the file's extension with the selected format
+                    string fileNameWithSelectedExtension = Path.GetFileNameWithoutExtension(filePath) + "." + selectedFormat;
+
+                    // Update textBox4 with the modified filename
+                    textBox4.Text = fileNameWithSelectedExtension;
+                }
+            }
+           
+            
+        }
+
         private async void button3_Click(object sender, EventArgs e)
         {
             try
@@ -134,21 +163,56 @@ namespace FileParser_v0._1
                 string outputDirectory = textBox2.Text;
                 string outputFileName = textBox4.Text;
 
+                // Get the selected format from comboBox1
+                string selectedFormat = comboBox1.SelectedItem?.ToString();
+
                 // Validate inputs
-                if (string.IsNullOrWhiteSpace(evtxFilePath) || string.IsNullOrWhiteSpace(outputDirectory) || string.IsNullOrWhiteSpace(outputFileName))
+                if (string.IsNullOrWhiteSpace(evtxFilePath) ||
+                    string.IsNullOrWhiteSpace(outputDirectory) ||
+                    string.IsNullOrWhiteSpace(outputFileName) ||
+                    string.IsNullOrWhiteSpace(selectedFormat))
                 {
-                    MessageBox.Show("Please ensure all fields are filled in properly.");
+                    MessageBox.Show("Please ensure all fields are filled in properly and a format is selected.");
                     return;
                 }
 
-                // Create a new process
-                Process process = new Process();
-                process.StartInfo.FileName = "cmd.exe";  // Command prompt
-                process.StartInfo.Arguments = $"/c EvtxECmd.exe -f \"{evtxFilePath}\" --csv \"{outputDirectory}\" --csvf \"{outputFileName}\"";
-                process.StartInfo.RedirectStandardOutput = true;
-                process.StartInfo.RedirectStandardError = true;
-                process.StartInfo.UseShellExecute = false;
-                process.StartInfo.CreateNoWindow = true;
+                // Ensure the file extension matches the selected format
+                string fileExtension = $".{selectedFormat.ToLower()}"; // e.g., .csv, .json, .xml
+                outputFileName = Path.GetFileNameWithoutExtension(outputFileName) + fileExtension;
+
+                // Adjust the command based on the selected format
+                string arguments;
+                if (selectedFormat.ToLower() == "csv")
+                {
+                    arguments = $"/c EvtxECmd.exe -f \"{evtxFilePath}\" --csv \"{outputDirectory}\" --csvf \"{outputFileName}\"";
+                }
+                else if (selectedFormat.ToLower() == "json")
+                {
+                    arguments = $"/c EvtxECmd.exe -f \"{evtxFilePath}\" --json \"{outputDirectory}\" --jsonf \"{outputFileName}\"";
+                }
+                else if (selectedFormat.ToLower() == "xml")
+                {
+                    arguments = $"/c EvtxECmd.exe -f \"{evtxFilePath}\" --xml \"{outputDirectory}\" --xmlf \"{outputFileName}\"";
+                }
+                else
+                {
+                    throw new InvalidOperationException("Unsupported format selected.");
+                }
+
+
+                // Create and configure the process
+                Process process = new Process
+                {
+                    StartInfo = new ProcessStartInfo
+                    {
+                        FileName = "cmd.exe",  // Command prompt
+                        Arguments = arguments,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                        UseShellExecute = false,
+                        CreateNoWindow = true
+                    }
+                };
 
                 // Start the process and read output asynchronously
                 if (process.Start())
@@ -177,6 +241,7 @@ namespace FileParser_v0._1
                 MessageBox.Show("Error executing command: " + ex.Message);
             }
         }
+
 
 
 
