@@ -17,7 +17,60 @@ namespace FileParser_v0._1
         public Form1()
         {
             InitializeComponent();
+            this.AllowDrop = true; // Enable drag and drop for the form
+
+            // Subscribe to DragEnter and DragDrop events
+            this.DragEnter += Form1_DragEnter;
+            this.DragDrop += Form1_DragDrop;
         }
+        private void Form1_DragEnter(object sender, DragEventArgs e)
+        {
+            // Check if the data being dragged is a file
+            if (e.Data.GetDataPresent(DataFormats.FileDrop))
+            {
+                string[] files = (string[])e.Data.GetData(DataFormats.FileDrop);
+                if (files != null && files.Length > 0 && Path.GetExtension(files[0]).ToLower() == ".evtx")
+                {
+                    e.Effect = DragDropEffects.Copy; // Allow the drop
+                }
+                else
+                {
+                    e.Effect = DragDropEffects.None; // Disallow if not .evtx
+                }
+            }
+            else
+            {
+                e.Effect = DragDropEffects.None; // Disallow if not a file
+            }
+        }
+
+        private void Form1_DragDrop(object sender, DragEventArgs e)
+        {
+            // Get the file paths from the drag data
+            string[] files = (string[])e.Data.GetData(DataFormats.FileDrop);
+            if (files != null && files.Length > 0)
+            {
+                string filePath = files[0];
+
+                // Check if the file has a .evtx extension
+                if (Path.GetExtension(filePath).ToLower() == ".evtx")
+                {
+                    // Update textBox1 with the file path
+                    textBox1.Text = filePath;
+                    textBox1.ForeColor = Color.Black;
+
+                    // Update textBox4 with the selected format extension
+                    string selectedFormat = comboBox1.SelectedItem?.ToString()?.ToLower() ?? "csv";
+                    string fileNameWithSelectedExtension = Path.GetFileNameWithoutExtension(filePath) + "." + selectedFormat;
+                    textBox4.Text = fileNameWithSelectedExtension;
+                }
+                else
+                {
+                    MessageBox.Show("Only .evtx files are supported.", "Invalid File", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+        }
+
 
         private void button1_Click(object sender, EventArgs e)
         {
