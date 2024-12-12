@@ -306,6 +306,11 @@ namespace FileParser_v0._1
             fileparsing.Dock = DockStyle.Fill;
 
         }
+
+        private void parseFileToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            Application.Restart();
+        }
     }
 
 

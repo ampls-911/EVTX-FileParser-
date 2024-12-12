@@ -32,6 +32,7 @@
             this.menuStrip1 = new System.Windows.Forms.MenuStrip();
             this.fileToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.parseFolderToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            this.parseFileToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.viewToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.optionsToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.toolStripMenuItem1 = new System.Windows.Forms.ToolStripMenuItem();
@@ -51,7 +52,6 @@
             this.label5 = new System.Windows.Forms.Label();
             this.button3 = new System.Windows.Forms.Button();
             this.panel1 = new System.Windows.Forms.Panel();
-            this.parseFileToolStripMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             this.menuStrip1.SuspendLayout();
             this.panel1.SuspendLayout();
             this.SuspendLayout();
@@ -86,6 +86,14 @@
             this.parseFolderToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
             this.parseFolderToolStripMenuItem.Text = "Parse Folder";
             this.parseFolderToolStripMenuItem.Click += new System.EventHandler(this.parseFolderToolStripMenuItem_Click);
+            // 
+            // parseFileToolStripMenuItem
+            // 
+            this.parseFileToolStripMenuItem.Image = ((System.Drawing.Image)(resources.GetObject("parseFileToolStripMenuItem.Image")));
+            this.parseFileToolStripMenuItem.Name = "parseFileToolStripMenuItem";
+            this.parseFileToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
+            this.parseFileToolStripMenuItem.Text = "Parse File";
+            this.parseFileToolStripMenuItem.Click += new System.EventHandler(this.parseFileToolStripMenuItem_Click);
             // 
             // viewToolStripMenuItem
             // 
@@ -124,7 +132,7 @@
             // label1
             // 
             this.label1.AutoSize = true;
-            this.label1.Location = new System.Drawing.Point(41, 20);
+            this.label1.Location = new System.Drawing.Point(53, 37);
             this.label1.Name = "label1";
             this.label1.Size = new System.Drawing.Size(125, 13);
             this.label1.TabIndex = 2;
@@ -144,7 +152,7 @@
             // label2
             // 
             this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(50, 122);
+            this.label2.Location = new System.Drawing.Point(53, 133);
             this.label2.Name = "label2";
             this.label2.Size = new System.Drawing.Size(134, 13);
             this.label2.TabIndex = 4;
@@ -174,7 +182,7 @@
             // label3
             // 
             this.label3.AutoSize = true;
-            this.label3.Location = new System.Drawing.Point(50, 231);
+            this.label3.Location = new System.Drawing.Point(53, 250);
             this.label3.Name = "label3";
             this.label3.Size = new System.Drawing.Size(128, 13);
             this.label3.TabIndex = 7;
@@ -189,7 +197,7 @@
             "csv",
             "xml",
             "json"});
-            this.comboBox1.Location = new System.Drawing.Point(53, 276);
+            this.comboBox1.Location = new System.Drawing.Point(44, 277);
             this.comboBox1.Name = "comboBox1";
             this.comboBox1.Size = new System.Drawing.Size(504, 24);
             this.comboBox1.TabIndex = 8;
@@ -198,17 +206,17 @@
             // textBox3
             // 
             this.textBox3.BackColor = System.Drawing.SystemColors.GradientActiveCaption;
-            this.textBox3.Location = new System.Drawing.Point(53, 477);
+            this.textBox3.Location = new System.Drawing.Point(29, 477);
             this.textBox3.Multiline = true;
             this.textBox3.Name = "textBox3";
             this.textBox3.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.textBox3.Size = new System.Drawing.Size(716, 274);
+            this.textBox3.Size = new System.Drawing.Size(740, 274);
             this.textBox3.TabIndex = 9;
             // 
             // label4
             // 
             this.label4.AutoSize = true;
-            this.label4.Location = new System.Drawing.Point(50, 336);
+            this.label4.Location = new System.Drawing.Point(53, 368);
             this.label4.Name = "label4";
             this.label4.Size = new System.Drawing.Size(132, 13);
             this.label4.TabIndex = 10;
@@ -224,11 +232,11 @@
             // label5
             // 
             this.label5.AutoSize = true;
-            this.label5.Location = new System.Drawing.Point(67, 454);
+            this.label5.Location = new System.Drawing.Point(64, 444);
             this.label5.Name = "label5";
-            this.label5.Size = new System.Drawing.Size(60, 13);
+            this.label5.Size = new System.Drawing.Size(66, 13);
             this.label5.TabIndex = 12;
-            this.label5.Text = "cmd output";
+            this.label5.Text = "Cmd Output:";
             // 
             // button3
             // 
@@ -263,13 +271,6 @@
             this.panel1.TabIndex = 14;
             this.panel1.DragDrop += new System.Windows.Forms.DragEventHandler(this.Form1_DragDrop);
             this.panel1.DragEnter += new System.Windows.Forms.DragEventHandler(this.Form1_DragEnter);
-            // 
-            // parseFileToolStripMenuItem
-            // 
-            this.parseFileToolStripMenuItem.Image = ((System.Drawing.Image)(resources.GetObject("parseFileToolStripMenuItem.Image")));
-            this.parseFileToolStripMenuItem.Name = "parseFileToolStripMenuItem";
-            this.parseFileToolStripMenuItem.Size = new System.Drawing.Size(180, 22);
-            this.parseFileToolStripMenuItem.Text = "Parse File";
             // 
             // Form1
             // 
