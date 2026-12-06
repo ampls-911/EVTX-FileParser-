@@ -437,6 +437,7 @@ namespace FileParser
         private static GroupBox Group(string title, Control content)
         {
             var box = new GroupBox { Text = title, Dock = DockStyle.Top, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(8) };
+            if (content is FlowLayoutPanel) content.Dock = DockStyle.Fill; // a lone row fills the box, under its title
             box.Controls.Add(content);
             return box;
         }
