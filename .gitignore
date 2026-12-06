@@ -1,6 +1,19 @@
+# Build output
+bin/
+obj/
+*.user
+.vs/
+packages/
 
-.vs/FileParser_v0.1/FileContentIndex/a1a22d4e-753a-458b-b9eb-1d021529d060.vsidx
-.vs/FileParser_v0.1/FileContentIndex/d84d5341-4e40-4499-b1c0-549eeba6c249.vsidx
-.vs/FileParser_v0.1/FileContentIndex/98769501-09ba-4395-8cfc-f7045a720c19.vsidx
-.vs/FileParser_v0.1/FileContentIndex/f9283479-6215-4828-aa21-c86772e76f3e.vsidx
-/.vs
+# Signing keys and certificates: never commit
+*.pfx
+*.snk
+
+# Test and package output
+test/
+dist/
+*.zip
+
+# OS
+Thumbs.db
+.DS_Store

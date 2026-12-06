@@ -1,0 +1,84 @@
+name: Build
+
+on:
+  push:
+    branches: [main, v2]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: dotnet build src/FileParser/FileParser.csproj -c Release
+
+      - name: Smoke test on a real event log
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Resolve-Path 'src/FileParser/bin/Release/net48/FileParser.exe'
+          New-Item -ItemType Directory -Force test/in/sub | Out-Null
+          wevtutil epl Application test/in/application.evtx
+          Copy-Item test/in/application.evtx test/in/sub/application.evtx
+
+          function Run-Parser([string[]] $arguments) {
+            $p = Start-Process -FilePath $exe -ArgumentList $arguments -Wait -PassThru -NoNewWindow
+            if ($p.ExitCode -ne 0) { throw "FileParser exited with code $($p.ExitCode): $arguments" }
+          }
+
+          # One file, every format
+          foreach ($f in 'csv','json','jsonl','xml') {
+            Run-Parser @('-i','test/in/application.evtx','-o',"test/out-$f",'-f',$f)
+          }
+          $csv = Import-Csv test/out-csv/application.csv
+          if ($csv.Count -lt 1) { throw 'CSV is empty' }
+          $json = Get-Content test/out-json/application.json -Raw | ConvertFrom-Json
+          if ($json.Count -ne $csv.Count) { throw "JSON has $($json.Count) events, CSV has $($csv.Count)" }
+          $lines = Get-Content test/out-jsonl/application.jsonl
+          $lines | ForEach-Object { $_ | ConvertFrom-Json | Out-Null }
+          if ($lines.Count -ne $csv.Count) { throw 'JSONL count differs' }
+          [xml] $xml = Get-Content test/out-xml/application.xml -Raw
+          if ($xml.Events.ChildNodes.Count -ne $csv.Count) { throw 'XML count differs' }
+          Write-Host "Converted $($csv.Count) events in 4 formats"
+
+          # Folder, recursive, merged, with filters
+          Run-Parser @('-i','test/in','-o','test/out-merged','-f','jsonl','-r','-m','--levels','error,warning,info','--ids','0-65535')
+          $merged = Get-Content test/out-merged/in_merged.jsonl
+          if ($merged.Count -ne 2 * $csv.Count) { throw "Merged file has $($merged.Count) events, expected $(2 * $csv.Count)" }
+          Write-Host "Merged folder: $($merged.Count) events"
+
+          # Invalid arguments must fail with exit code 2
+          $p = Start-Process -FilePath $exe -ArgumentList @('-i','missing.evtx','-o','x') -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 2) { throw "Expected exit code 2 for a missing input, got $($p.ExitCode)" }
+          Write-Host 'All smoke tests passed'
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item src/FileParser/bin/Release/net48/FileParser.exe, src/FileParser/bin/Release/net48/FileParser.exe.config, README.md, LICENSE dist/
+          Compress-Archive -Path dist/* -DestinationPath FileParser.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FileParser
+          path: FileParser.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: FileParser
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: FileParser.zip
+          generate_release_notes: true
