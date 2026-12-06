@@ -51,6 +51,19 @@ jobs:
           if ($merged.Count -ne 2 * $csv.Count) { throw "Merged file has $($merged.Count) events, expected $(2 * $csv.Count)" }
           Write-Host "Merged folder: $($merged.Count) events"
 
+          # Filters: keep only the most frequent event ID, then only the newest events
+          $top = $csv | Group-Object EventId | Sort-Object Count -Descending | Select-Object -First 1
+          Run-Parser @('-i','test/in/application.evtx','-o','test/out-ids','-f','csv','--ids',$top.Name)
+          $ids = Import-Csv test/out-ids/application.csv
+          if ($ids.Count -ne $top.Count -or ($ids | Where-Object EventId -ne $top.Name)) { throw "Event ID filter: expected $($top.Count) events with ID $($top.Name), got $($ids.Count)" }
+          $times = $csv | ForEach-Object { [datetime]::Parse($_.TimeCreatedUtc).ToUniversalTime() } | Sort-Object
+          $cut = $times[[int]($times.Count / 2)]
+          $expected = ($times | Where-Object { $_ -ge $cut.AddSeconds(-1) }).Count
+          Run-Parser @('-i','test/in/application.evtx','-o','test/out-time','-f','csv','--from',$cut.AddSeconds(-1).ToLocalTime().ToString('yyyy-MM-dd HH:mm:ss'))
+          $timed = Import-Csv test/out-time/application.csv
+          if ($timed.Count -ne $expected) { throw "Time filter: expected $expected events, got $($timed.Count)" }
+          Write-Host "Filters: ID $($top.Name) -> $($ids.Count) events, time -> $($timed.Count) events"
+
           # Invalid arguments must fail with exit code 2
           $p = Start-Process -FilePath $exe -ArgumentList @('-i','missing.evtx','-o','x') -Wait -PassThru -NoNewWindow
           if ($p.ExitCode -ne 2) { throw "Expected exit code 2 for a missing input, got $($p.ExitCode)" }
