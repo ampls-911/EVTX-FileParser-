@@ -6,15 +6,11 @@ namespace FileParser
     internal static class Program
     {
         [STAThread]
-        private static int Main(string[] args)
+        private static void Main()
         {
-            if (args.Length > 0)
-                return Cli.Run(args);
-
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new MainForm());
-            return 0;
         }
     }
 }

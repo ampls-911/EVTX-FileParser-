@@ -16,65 +16,34 @@ jobs:
       - name: Build
         run: dotnet build src/FileParser/FileParser.csproj -c Release
 
-      - name: Smoke test on a real event log
+      - name: Get EvtxECmd (official .NET Framework build, MIT license)
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
-          $exe = Resolve-Path 'src/FileParser/bin/Release/net48/FileParser.exe'
-          New-Item -ItemType Directory -Force test/in/sub | Out-Null
-          wevtutil epl Application test/in/application.evtx
-          Copy-Item test/in/application.evtx test/in/sub/application.evtx
+          Invoke-WebRequest https://download.ericzimmermanstools.com/EvtxECmd.zip -OutFile EvtxECmd.zip
+          Expand-Archive EvtxECmd.zip -DestinationPath dist/EvtxECmd
+          Invoke-WebRequest https://raw.githubusercontent.com/EricZimmerman/evtx/master/LICENSE -OutFile dist/EvtxECmd/LICENSE.txt
+          $exe = Get-ChildItem dist/EvtxECmd -Recurse -Filter EvtxECmd.exe | Select-Object -First 1
+          if (-not $exe) { throw 'EvtxECmd.exe not found in the download' }
+          Write-Host "EvtxECmd $($exe.VersionInfo.FileVersion) at $($exe.FullName)"
+          Write-Host "Maps: $((Get-ChildItem dist/EvtxECmd -Recurse -Filter *.map).Count)"
+          "EVTXECMD_PATH=$($exe.FullName)" | Out-File $env:GITHUB_ENV -Append
 
-          function Run-Parser([string[]] $arguments) {
-            $p = Start-Process -FilePath $exe -ArgumentList $arguments -Wait -PassThru -NoNewWindow
-            if ($p.ExitCode -ne 0) { throw "FileParser exited with code $($p.ExitCode): $arguments" }
-          }
+      - name: Export a real event log
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force sample | Out-Null
+          wevtutil epl Application sample/Application.evtx
+          "SAMPLE_EVTX=$((Resolve-Path sample/Application.evtx).Path)" | Out-File $env:GITHUB_ENV -Append
 
-          # One file, every format
-          foreach ($f in 'csv','json','jsonl','xml') {
-            Run-Parser @('-i','test/in/application.evtx','-o',"test/out-$f",'-f',$f)
-          }
-          $csv = Import-Csv test/out-csv/application.csv
-          if ($csv.Count -lt 1) { throw 'CSV is empty' }
-          $json = Get-Content test/out-json/application.json -Raw | ConvertFrom-Json
-          if ($json.Count -ne $csv.Count) { throw "JSON has $($json.Count) events, CSV has $($csv.Count)" }
-          $lines = Get-Content test/out-jsonl/application.jsonl
-          $lines | ForEach-Object { $_ | ConvertFrom-Json | Out-Null }
-          if ($lines.Count -ne $csv.Count) { throw 'JSONL count differs' }
-          [xml] $xml = Get-Content test/out-xml/application.xml -Raw
-          if ($xml.Events.ChildNodes.Count -ne $csv.Count) { throw 'XML count differs' }
-          Write-Host "Converted $($csv.Count) events in 4 formats"
-
-          # Folder, recursive, merged, with filters
-          Run-Parser @('-i','test/in','-o','test/out-merged','-f','jsonl','-r','-m','--levels','error,warning,info','--ids','0-65535')
-          $merged = Get-Content test/out-merged/in_merged.jsonl
-          if ($merged.Count -ne 2 * $csv.Count) { throw "Merged file has $($merged.Count) events, expected $(2 * $csv.Count)" }
-          Write-Host "Merged folder: $($merged.Count) events"
-
-          # Filters: keep only the most frequent event ID, then only the newest events
-          $top = $csv | Group-Object EventId | Sort-Object Count -Descending | Select-Object -First 1
-          Run-Parser @('-i','test/in/application.evtx','-o','test/out-ids','-f','csv','--ids',$top.Name)
-          $ids = Import-Csv test/out-ids/application.csv
-          if ($ids.Count -ne $top.Count -or ($ids | Where-Object EventId -ne $top.Name)) { throw "Event ID filter: expected $($top.Count) events with ID $($top.Name), got $($ids.Count)" }
-          $times = $csv | ForEach-Object { [datetime]::Parse($_.TimeCreatedUtc).ToUniversalTime() } | Sort-Object
-          $cut = $times[[int]($times.Count / 2)]
-          $expected = ($times | Where-Object { $_ -ge $cut.AddSeconds(-1) }).Count
-          Run-Parser @('-i','test/in/application.evtx','-o','test/out-time','-f','csv','--from',$cut.AddSeconds(-1).ToLocalTime().ToString('yyyy-MM-ddTHH:mm:ss'))
-          $timed = Import-Csv test/out-time/application.csv
-          if ($timed.Count -ne $expected) { throw "Time filter: expected $expected events, got $($timed.Count)" }
-          Write-Host "Filters: ID $($top.Name) -> $($ids.Count) events, time -> $($timed.Count) events"
-
-          # Invalid arguments must fail with exit code 2
-          $p = Start-Process -FilePath $exe -ArgumentList @('-i','missing.evtx','-o','x') -Wait -PassThru -NoNewWindow
-          if ($p.ExitCode -ne 2) { throw "Expected exit code 2 for a missing input, got $($p.ExitCode)" }
-          Write-Host 'All smoke tests passed'
+      - name: Test
+        run: dotnet test tests/FileParser.Tests/FileParser.Tests.csproj -c Release --logger "console;verbosity=normal"
 
       - name: Package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item src/FileParser/bin/Release/net48/FileParser.exe, src/FileParser/bin/Release/net48/FileParser.exe.config, README.md, LICENSE dist/
           Compress-Archive -Path dist/* -DestinationPath FileParser.zip
+          Get-ChildItem dist | Format-Table Name, Length
 
       - uses: actions/upload-artifact@v4
         with:
