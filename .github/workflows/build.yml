@@ -43,8 +43,16 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item src/FileParser/bin/Release/net48/FileParser.exe, src/FileParser/bin/Release/net48/FileParser.exe.config, README.md, LICENSE dist/
+          # Put EvtxECmd.exe and its Maps directly in EvtxECmd\ (the official zip nests them one level down)
+          $inner = Split-Path $env:EVTXECMD_PATH
+          if ((Resolve-Path dist/EvtxECmd).Path -ne $inner) {
+            Get-ChildItem $inner | Move-Item -Destination dist/EvtxECmd
+            Remove-Item $inner -Recurse
+          }
+          if (-not (Test-Path dist/EvtxECmd/EvtxECmd.exe)) { throw 'EvtxECmd.exe is not where FileParser looks for it' }
+          if (-not (Test-Path dist/EvtxECmd/Maps)) { throw 'EvtxECmd maps missing' }
           Compress-Archive -Path dist/* -DestinationPath FileParser.zip
-          Get-ChildItem dist | Format-Table Name, Length
+          Get-ChildItem dist, dist/EvtxECmd | Format-Table Name, Length
 
       - uses: actions/upload-artifact@v4
         with:

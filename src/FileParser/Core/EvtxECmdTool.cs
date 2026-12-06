@@ -37,9 +37,18 @@ namespace FileParser.Core
         {
             var candidates = new List<string>();
             if (!string.IsNullOrWhiteSpace(savedPath)) candidates.Add(savedPath);
-            candidates.Add(Path.Combine(AppDirectory, "EvtxECmd", ExeName));
             candidates.Add(Path.Combine(AppDirectory, ExeName));
-            candidates.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FileParser", "EvtxECmd", ExeName));
+            // The official zip may hold the exe in a subfolder, so look one level down as well
+            foreach (var root in new[]
+                     {
+                         Path.Combine(AppDirectory, "EvtxECmd"),
+                         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FileParser", "EvtxECmd"),
+                     })
+            {
+                candidates.Add(Path.Combine(root, ExeName));
+                if (Directory.Exists(root))
+                    candidates.AddRange(Directory.GetDirectories(root).Select(d => Path.Combine(d, ExeName)));
+            }
             foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
             {
                 try { if (dir.Trim().Length > 0) candidates.Add(Path.Combine(dir.Trim(), ExeName)); }

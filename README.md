@@ -1,90 +1,88 @@
 # FileParser
 
-A small Windows tool that converts event logs (`.evtx`) to **CSV, JSON, JSON Lines or XML**, so they can be
-opened in a spreadsheet, searched with scripts, or ingested by a SIEM such as Elastic or Splunk.
+**A graphical interface for [EvtxECmd](https://github.com/EricZimmerman/evtx)**, Eric Zimmerman's Windows event
+log parser.
 
-It reads the logs with the Windows event log API itself: no other tool to install, one `.exe`
-that runs on any Windows 10 or 11.
+EvtxECmd is one of the standard DFIR tools for turning `.evtx` logs into CSV, JSON or XML, but it is
+command-line only. FileParser puts its options in a window: drop a log or a folder, tick what you need,
+click **Parse**. The command it runs is shown, so you also learn the real EvtxECmd syntax.
 
 <!-- screenshot -->
 
 ## Download
 
-Get `FileParser.zip` from the [latest release](../../releases/latest), unzip it, and run `FileParser.exe`.
-It needs .NET Framework 4.8, which is already part of Windows 10 (since 1903) and Windows 11.
+1. Get `FileParser.zip` from the [latest release](../../releases/latest).
+2. Unzip it anywhere and run `FileParser.exe`.
+
+The zip already contains EvtxECmd (the official .NET Framework build, with its event maps), so nothing
+else needs to be installed on Windows 10 or 11.
 
 Windows may show a SmartScreen warning the first time, because the program is not signed:
 click **More info → Run anyway**.
 
-## Features
+## What you can do
 
-- **Drag and drop** an `.evtx` file or a whole folder (optionally with subfolders)
-- **Four formats:** CSV (opens in Excel), JSON, JSON Lines (one event per line, ready for SIEM ingestion), XML
-- **Filters** applied while reading, by:
-  - Event ID: `4624, 4625, 4720-4726`
-  - time range
-  - level: critical, error, warning, information, verbose
-- **Merge** every file of a folder into one output
-- Optional **message rendering** (the human-readable text Event Viewer shows)
-- Each event keeps its full `EventData`: for example `TargetUserName`, `IpAddress` and `LogonType` for a 4624 logon
-- A **command-line mode** for scripts
+| In the window | EvtxECmd option |
+|---|---|
+| Input: one `.evtx` file, or a folder (subfolders included), by drag and drop or Browse | `-f` / `-d` |
+| Output as CSV (Excel, Timeline Explorer), JSON (one event per line, for a SIEM) and/or XML | `--csv` `--json` `--xml` |
+| Choose the output file name | `--csvf` `--jsonf` `--xmlf` |
+| Full JSON, with every field of the event | `--fj` |
+| Keep or drop event IDs, with ranges: `4624,4625,4720-4726` | `--inc` / `--exc` |
+| Time range, picked in local time and converted to UTC | `--sd` / `--ed` |
+| Recover deleted records from free space in the log | `--rr` |
+| Read logs from Volume Shadow Copies, and remove duplicates | `--vss` `--dedupe` |
+| Update the event maps from GitHub | `--sync` |
 
-## Command line
+Also:
+
+- EvtxECmd's output is streamed live in the window, and a run can be cancelled.
+- **Copy command** puts the equivalent command line on the clipboard, for scripts and reports.
+- If EvtxECmd is missing, FileParser downloads it from the official site, or you can point it to your own copy.
+- Parsing the live logs in `C:\Windows\System32\winevt\Logs`, or using shadow copies, needs administrator
+  rights: FileParser offers to restart elevated.
+
+## Example: failed logons
+
+1. Copy `Security.evtx` from the machine you investigate, and drop it on the window.
+2. Include event IDs: `4625`. Format: CSV.
+3. Parse, then open the CSV in Excel or Timeline Explorer. Thanks to the maps, `PayloadData` columns
+   already hold the account name, logon type and source IP.
+
+## How it works
+
+FileParser builds EvtxECmd's argument list from the form and starts `EvtxECmd.exe` **directly**, with every
+argument escaped by Windows' own rules, never through `cmd.exe`. A file named `log & del *.evtx` is just a file
+name, not a second command.
 
 ```
-FileParser.exe -i <file.evtx | folder> -o <output folder> [options]
-
-  -f, --format <csv|json|jsonl|xml>   Output format (default: csv)
-  -r, --recursive                     Include subfolders
-  -m, --merge                         Write all events to a single file
-      --ids <list>                    Event IDs, e.g. 4624,4625,4720-4726
-      --levels <list>                 critical,error,warning,info,verbose
-      --from <date> / --to <date>     Local date/time, e.g. "2026-12-01 08:00"
-      --messages                      Render message text (slower)
+src/FileParser/
+  MainForm.cs              the window
+  Core/EvtxECmdOptions.cs  form settings → EvtxECmd arguments, and their validation
+  Core/CommandLine.cs      Windows argument escaping
+  Core/EvtxECmdTool.cs     finds, downloads and runs EvtxECmd
+tests/FileParser.Tests/    unit tests, plus a real EvtxECmd run on a Windows log
 ```
 
-Example: every failed logon from a copied Security log, as JSON Lines:
+## Build
 
-```
-FileParser.exe -i Security.evtx -o out -f jsonl --ids 4625
-```
-
-FileParser is a Windows application, so PowerShell does not wait for it by default. Use
-`Start-Process -Wait -NoNewWindow FileParser.exe -ArgumentList ...` in scripts.
-
-## Output fields
-
-`TimeCreatedUtc, EventId, Level, Provider, Channel, Computer, RecordId, ProcessId, ThreadId, UserSid,
-Message, EventData, SourceFile`
-
-In CSV, `EventData` is one column (`Name=Value | Name=Value`). In JSON it is an object.
-XML keeps each event exactly as Windows returns it.
-
-## Notes
-
-- Live logs in `C:\Windows\System32\winevt\Logs` need administrator rights. Copy the file
-  elsewhere first, or run FileParser as administrator.
-- Message rendering uses the providers' metadata installed on the machine. For logs from another
-  computer, some messages may be empty: the raw fields in `EventData` are always present.
-
-## Build from source
-
-Requires the .NET SDK (any recent version) on Windows:
+Needs the .NET SDK (6 or later) on Windows:
 
 ```
 dotnet build src/FileParser/FileParser.csproj -c Release
+dotnet test tests/FileParser.Tests
 ```
 
-Every push is built and tested by GitHub Actions on a real Windows log
-([workflow](.github/workflows/build.yml)); tagged versions are published as releases.
+Every push is built and tested on GitHub Actions. Tags `v*` publish a release with the zip.
 
 ## History
 
-Version 1 (2024) was a Windows Forms front end for Eric Zimmerman's EvtxECmd. Version 2 is a rewrite
-that reads the logs natively, adds filters, JSON Lines and a command line, and removes a command
-injection: v1 built a `cmd.exe` command line from the file name, so a crafted file name could run
-extra commands.
+Version 1 (2024) was my first C# project: a WinForms window that passed paths to EvtxECmd through `cmd.exe`.
+Version 2 is a rewrite: every EvtxECmd option, safe process handling, a bundled EvtxECmd, tests and automated
+releases.
 
-## License
+## Credits and license
 
-MIT
+- [EvtxECmd](https://github.com/EricZimmerman/evtx) by Eric Zimmerman, MIT license, included in the release
+  zip with its license.
+- FileParser: MIT license, see [LICENSE](LICENSE).
