@@ -126,20 +126,20 @@ namespace FileParser.Core
 
             var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
             var done = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
-            int openStreams = 2;
+            // Finished once three things happened, in any order: stdout closed, stderr closed, process exited.
+            // (Calling WaitForExit() from an output callback would deadlock on .NET Framework.)
+            int pending = 3;
 
-            void StreamClosed()
+            void Signal()
             {
-                if (Interlocked.Decrement(ref openStreams) == 0)
-                {
-                    process.WaitForExit();
-                    done.TrySetResult(process.ExitCode);
-                    process.Dispose();
-                }
+                if (Interlocked.Decrement(ref pending) != 0) return;
+                done.TrySetResult(process.ExitCode);
+                process.Dispose();
             }
 
-            process.OutputDataReceived += (s, e) => { if (e.Data == null) StreamClosed(); else onLine(e.Data); };
-            process.ErrorDataReceived += (s, e) => { if (e.Data == null) StreamClosed(); else onLine(e.Data); };
+            process.OutputDataReceived += (s, e) => { if (e.Data == null) Signal(); else onLine(e.Data); };
+            process.ErrorDataReceived += (s, e) => { if (e.Data == null) Signal(); else onLine(e.Data); };
+            process.Exited += (s, e) => Signal();
 
             process.Start();
             process.BeginOutputReadLine();

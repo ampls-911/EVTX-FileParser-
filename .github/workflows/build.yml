@@ -36,6 +36,7 @@ jobs:
           "SAMPLE_EVTX=$((Resolve-Path sample/Application.evtx).Path)" | Out-File $env:GITHUB_ENV -Append
 
       - name: Test
+        timeout-minutes: 10
         run: dotnet test tests/FileParser.Tests/FileParser.Tests.csproj -c Release --logger "console;verbosity=normal"
 
       - name: Package
