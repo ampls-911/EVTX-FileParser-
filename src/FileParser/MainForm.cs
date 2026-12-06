@@ -73,7 +73,7 @@ namespace FileParser
             Font = new Font("Segoe UI", 9f);
             AutoScaleMode = AutoScaleMode.Dpi;
             ClientSize = new Size(820, 760);
-            MinimumSize = new Size(700, 640);
+            MinimumSize = new Size(800, 640);
             StartPosition = FormStartPosition.CenterScreen;
             AllowDrop = true;
 
@@ -140,7 +140,9 @@ namespace FileParser
             formatGrid.Controls.Add(MakeLabel("Formats"), 0, 0);
             formatGrid.Controls.Add(Flow(_csv, _json, _xml, _fullJson), 1, 0);
             formatGrid.Controls.Add(MakeLabel("Processing"), 0, 1);
-            formatGrid.Controls.Add(Flow(_recover, _dedupe, _vss, _metrics, _consoleLog, _debug), 1, 1);
+            formatGrid.Controls.Add(Flow(_recover, _dedupe, _vss), 1, 1);
+            formatGrid.Controls.Add(MakeLabel("Output"), 0, 2);
+            formatGrid.Controls.Add(Flow(_metrics, _consoleLog, _debug), 1, 2);
 
             // 3. Filters
             var filters = Grid(3);
@@ -441,7 +443,7 @@ namespace FileParser
 
         private static TableLayoutPanel Grid(int columns)
         {
-            var grid = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = columns };
+            var grid = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = columns };
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             for (int i = 2; i < columns; i++) grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -450,7 +452,12 @@ namespace FileParser
 
         private static FlowLayoutPanel Flow(params Control[] controls)
         {
-            var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = true };
+            // No wrapping: inside an auto-sized table, a wrapping row reserves the height of one item per line
+            var flow = new FlowLayoutPanel
+            {
+                Anchor = AnchorStyles.Left | AnchorStyles.Right, AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, Margin = new Padding(0),
+            };
             flow.Controls.AddRange(controls);
             return flow;
         }

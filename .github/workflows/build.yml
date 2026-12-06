@@ -54,6 +54,11 @@ jobs:
           Compress-Archive -Path dist/* -DestinationPath FileParser.zip
           Get-ChildItem dist, dist/EvtxECmd | Format-Table Name, Length
 
+      - name: Screenshot of the window
+        shell: pwsh
+        continue-on-error: true
+        run: ./.github/scripts/screenshot.ps1 (Resolve-Path dist/FileParser.exe).Path
+
       - uses: actions/upload-artifact@v4
         with:
           name: FileParser
