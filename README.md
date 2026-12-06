@@ -7,7 +7,7 @@ EvtxECmd is one of the standard DFIR tools for turning `.evtx` logs into CSV, JS
 command-line only. FileParser puts its options in a window: drop a log or a folder, tick what you need,
 click **Parse**. The command it runs is shown, so you also learn the real EvtxECmd syntax.
 
-<!-- screenshot -->
+![FileParser main window](docs/screenshot.png)
 
 ## Download
 
