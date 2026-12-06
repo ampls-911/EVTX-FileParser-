@@ -59,7 +59,7 @@ jobs:
           $times = $csv | ForEach-Object { [datetime]::Parse($_.TimeCreatedUtc).ToUniversalTime() } | Sort-Object
           $cut = $times[[int]($times.Count / 2)]
           $expected = ($times | Where-Object { $_ -ge $cut.AddSeconds(-1) }).Count
-          Run-Parser @('-i','test/in/application.evtx','-o','test/out-time','-f','csv','--from',$cut.AddSeconds(-1).ToLocalTime().ToString('yyyy-MM-dd HH:mm:ss'))
+          Run-Parser @('-i','test/in/application.evtx','-o','test/out-time','-f','csv','--from',$cut.AddSeconds(-1).ToLocalTime().ToString('yyyy-MM-ddTHH:mm:ss'))
           $timed = Import-Csv test/out-time/application.csv
           if ($timed.Count -ne $expected) { throw "Time filter: expected $expected events, got $($timed.Count)" }
           Write-Host "Filters: ID $($top.Name) -> $($ids.Count) events, time -> $($timed.Count) events"
